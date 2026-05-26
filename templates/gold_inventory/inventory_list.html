@@ -1,0 +1,129 @@
+{% extends 'gold_inventory/base.html' %}
+
+{% block content %}
+<div class="flex justify-between items-center mb-2">
+    <div>
+        <h1 class="text-gradient">Inventory</h1>
+        <p class="text-muted">Manage your gold assets</p>
+    </div>
+    <div style="display: flex; gap: 0.5rem;">
+        <div class="dropdown">
+            <button class="btn btn-secondary dropdown-toggle">
+                <i class="fas fa-download"></i> Export
+            </button>
+            <div class="dropdown-menu">
+                <a href="{% url 'export_csv' %}" class="dropdown-item">
+                    <i class="fas fa-file-csv"></i> CSV
+                </a>
+                <a href="{% url 'export_excel' %}" class="dropdown-item">
+                    <i class="fas fa-file-excel"></i> Excel
+                </a>
+                <a href="{% url 'export_pdf' %}" class="dropdown-item">
+                    <i class="fas fa-file-pdf"></i> PDF
+                </a>
+            </div>
+        </div>
+        <a href="{% url 'add_item' %}" class="btn btn-primary">
+            <i class="fas fa-plus"></i> Add New Item
+        </a>
+    </div>
+</div>
+
+<div class="card">
+    <table id="inventoryTable" class="display" style="width:100%">
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Weight (g)</th>
+                <th>Price (GHS)</th>
+                <th>Quantity</th>
+                <th>Total Value</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in items %}
+            <tr>
+                <td class="font-bold">
+                    <a href="{% url 'item_detail' item.id %}" class="text-primary hover-underline">
+                        {{ item.name }}
+                    </a>
+                </td>
+                <td>{{ item.weight_grams }}</td>
+                <td>₵{{ item.price_per_unit }}</td>
+                <td>
+                    <span class="badge {% if item.quantity < 2 %}badge-warning{% else %}badge-success{% endif %}">
+                        {{ item.quantity }}
+                    </span>
+                </td>
+                <td class="text-gold font-bold">
+                    ₵{{ item.total_value|default:"-" }}
+                </td>
+                <td>
+                    <a href="{% url 'item_detail' item.id %}" class="btn-icon" title="View Details">
+                        <i class="fas fa-eye"></i>
+                    </a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<script>
+    $(document).ready(function () {
+        $('#inventoryTable').DataTable({
+            "order": [[4, "desc"]], // Sort by Value by default
+            "pageLength": 25,
+            "language": {
+                "search": "<i class='fas fa-search'></i>",
+                "searchPlaceholder": "Search items..."
+            }
+        });
+    });
+</script>
+
+<style>
+    /* DataTables Overrides for Dark Mode */
+    .dataTables_wrapper {
+        color: var(--text);
+        padding: 1rem 0;
+    }
+
+    .dataTables_filter input {
+        background: rgba(255, 255, 255, 0.1);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        color: white;
+        padding: 0.4rem;
+        border-radius: 4px;
+    }
+
+    table.dataTable tbody tr {
+        background-color: transparent !important;
+    }
+
+    table.dataTable tbody td {
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .btn-icon {
+        color: var(--text);
+        padding: 0.5rem;
+        transition: color 0.2s;
+    }
+
+    .btn-icon:hover {
+        color: var(--primary);
+    }
+
+    .text-gold {
+        color: #ffd700;
+    }
+
+    .text-gradient {
+        background: linear-gradient(45deg, #ffd700, #ffaa00);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+</style>
+{% endblock %}

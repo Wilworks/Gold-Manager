@@ -1,0 +1,190 @@
+{% extends 'gold_inventory/base.html' %}
+
+{% block content %}
+<div class="dashboard-header">
+    <h1>Dashboard</h1>
+    <p class="text-muted">Overview of your gold inventory</p>
+</div>
+
+<!-- Stats Grid -->
+<div class="grid stats-grid">
+    <div class="card stat-card">
+        <h3>Total Items</h3>
+        <p class="stat-value text-primary">{{ total_items }}</p>
+    </div>
+    <div class="card stat-card">
+        <h3>Total Weight</h3>
+        <p class="stat-value text-success">{{ total_weight|floatformat:2 }}g</p>
+    </div>
+    <div class="card stat-card">
+        <h3>Total Price</h3>
+        <p class="stat-value text-warning">
+            {% if total_value %}
+            ₵{{ total_value|floatformat:2 }}
+            {% else %}
+            ₵0.00
+            {% endif %}
+        </p>
+    </div>
+</div>
+
+<!-- Analytics Charts -->
+<div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); margin-bottom: 2rem;">
+    <div class="card">
+        <h3><i class="fas fa-chart-pie"></i> Value Distribution</h3>
+        <canvas id="valueChart"></canvas>
+    </div>
+    <div class="card">
+        <h3><i class="fas fa-chart-bar"></i> Inventory Overview</h3>
+        <canvas id="quantityChart"></canvas>
+    </div>
+</div>
+
+<div class="grid dashboard-main">
+    <!-- Recent Transactions -->
+    <div class="card transactions-card" style="grid-column: span 2;">
+        <div class="flex justify-between items-center mb-1">
+            <h2>Recent Transactions</h2>
+            <a href="{% url 'inventory_list' %}" class="btn btn-sm">View All Items</a>
+        </div>
+
+        {% if recent_transactions %}
+        <div class="table-responsive">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Type</th>
+                        <th>Item</th>
+                        <th>Change</th>
+                        <th>Amount (GHS)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for trans in recent_transactions %}
+                    <tr>
+                        <td>{{ trans.date|date:"M d, H:i" }}</td>
+                        <td>
+                            <span
+                                class="badge {% if trans.transaction_type == 'SELL' %}badge-warning{% else %}badge-success{% endif %}">
+                                {{ trans.transaction_type }}
+                            </span>
+                        </td>
+                        <td>{{ trans.item.name }}</td>
+                        <td>
+                            {% if trans.quantity_change > 0 %}+{% endif %}{{ trans.quantity_change }}
+                        </td>
+                        <td>
+                            {% if trans.total_amount %}
+                            ₵{{ trans.total_amount|floatformat:2 }}
+                            {% else %}
+                            -
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="text-muted">No transactions found.</p>
+        {% endif %}
+    </div>
+</div>
+
+<style>
+    .stat-value {
+        font-size: 2.5rem;
+        font-weight: bold;
+        margin: 0.5rem 0;
+    }
+
+    .badge {
+        padding: 0.25rem 0.5rem;
+        border-radius: 4px;
+        font-size: 0.85rem;
+        font-weight: 500;
+    }
+
+    .badge-success {
+        background: rgba(40, 167, 69, 0.2);
+        color: #28a745;
+    }
+
+    .badge-warning {
+        background: rgba(255, 193, 7, 0.2);
+        color: #856404;
+    }
+</style>
+
+<script>
+    // Chart.js Configuration - Parse JSON data
+    const chartLabels = JSON.parse('{{ chart_labels|escapejs }}');
+    const chartValues = JSON.parse('{{ chart_values|escapejs }}');
+    const chartQuantities = JSON.parse('{{ chart_quantities|escapejs }}');
+
+    // Value Distribution Chart (Doughnut)
+    const valueCtx = document.getElementById('valueChart').getContext('2d');
+    new Chart(valueCtx, {
+        type: 'doughnut',
+        data: {
+            labels: chartLabels,
+            datasets: [{
+                label: 'Value (GHS)',
+                data: chartValues,
+                backgroundColor: [
+                    '#d4af37', '#aa8c2c', '#2c3e50', '#28a745', '#dc3545',
+                    '#ffc107', '#17a2b8', '#6c757d', '#343a40', '#f8f9fa'
+                ],
+                borderWidth: 2,
+                borderColor: '#fff'
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: true,
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                },
+                title: {
+                    display: false
+                }
+            }
+        }
+    });
+
+    // Quantity Overview Chart (Bar)
+    const qtyCtx = document.getElementById('quantityChart').getContext('2d');
+    new Chart(qtyCtx, {
+        type: 'bar',
+        data: {
+            labels: chartLabels,
+            datasets: [{
+                label: 'Quantity',
+                data: chartQuantities,
+                backgroundColor: '#d4af37',
+                borderColor: '#aa8c2c',
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: true,
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        stepSize: 1
+                    }
+                }
+            },
+            plugins: {
+                legend: {
+                    display: false
+                }
+            }
+        }
+    });
+</script>
+{% endblock %}

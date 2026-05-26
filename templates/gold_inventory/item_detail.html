@@ -1,0 +1,293 @@
+{% extends 'gold_inventory/base.html' %}
+
+{% block content %}
+<div class="flex justify-between items-center mb-2">
+    <div>
+        <h1 class="text-gradient">{{ item.name }}</h1>
+        <p class="text-muted">ID: #{{ item.id }}</p>
+    </div>
+    <a href="{% url 'inventory_list' %}" class="btn btn-secondary">
+        <i class="fas fa-arrow-left"></i> Back to Inventory
+    </a>
+</div>
+
+<!-- Tabs -->
+<div class="card p-0 overflow-hidden">
+    <div class="tabs flex border-b">
+        <button class="tab-btn active" onclick="openTab(event, 'details')">
+            <i class="fas fa-info-circle"></i> Details
+        </button>
+        <button class="tab-btn" onclick="openTab(event, 'history')">
+            <i class="fas fa-history"></i> History
+        </button>
+        <button class="tab-btn text-danger" onclick="openTab(event, 'danger')">
+            <i class="fas fa-exclamation-triangle"></i> Settings
+        </button>
+    </div>
+
+    <div class="p-2">
+        <!-- Details Tab -->
+        <div id="details" class="tab-content active">
+            <div class="grid grid-2">
+                <div>
+                    <h3 class="mb-1">Item Information</h3>
+                    <table class="details-table">
+                        <tr>
+                            <td><strong>Weight per Unit:</strong></td>
+                            <td>{{ item.weight_grams }}g</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Total Weight:</strong></td>
+                            <td>{{ item.total_weight }}g</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Current Price:</strong></td>
+                            <td class="text-gold font-bold">₵{{ item.price_per_unit }}</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Total Value:</strong></td>
+                            <td class="text-gold font-bold">₵{{ item.total_value|default:"0.00" }}</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Current Quantity:</strong></td>
+                            <td><span class="badge badge-primary">{{ item.quantity }}</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Description:</strong></td>
+                            <td>{{ item.description|default:"No description" }}</td>
+                        </tr>
+                    </table>
+                </div>
+
+                <!-- Quick Action Card -->
+                <div class="card bg-light">
+                    <h3><i class="fas fa-exchange-alt"></i> Quick Transaction</h3>
+                    <form action="{% url 'add_transaction' item.id %}" method="post">
+                        {% csrf_token %}
+                        <div class="form-group">
+                            <label>Action Type</label>
+                            <div class="flex gap-1">
+                                <label class="radio-card flex-1">
+                                    <input type="radio" name="type" value="ADD" checked>
+                                    <span class="radio-btn success"><i class="fas fa-plus"></i> Add</span>
+                                </label>
+                                <label class="radio-card flex-1">
+                                    <input type="radio" name="type" value="REMOVE">
+                                    <span class="radio-btn warning"><i class="fas fa-minus"></i> Remove</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="flex gap-1">
+                            <div class="form-group flex-1">
+                                <label>Quantity</label>
+                                <input type="number" name="qty_change" value="1" min="1" required class="form-control">
+                            </div>
+                            <div class="form-group flex-1">
+                                <label>Price Override (GHS)</label>
+                                <input type="number" name="price" step="0.01" placeholder="Optional"
+                                    class="form-control">
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100">Submit Transaction</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- History Tab -->
+        <div id="history" class="tab-content hidden">
+            <h3 class="mb-1">Transaction Log</h3>
+            <div class="table-responsive">
+                <table class="datatable display" style="width:100%">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Type</th>
+                            <th>Change</th>
+                            <th>Price (GHS)</th>
+                            <th>Total (GHS)</th>
+                            <th>User</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for trans in transactions %}
+                        <tr>
+                            <td>{{ trans.date|date:"Y-m-d H:i" }}</td>
+                            <td>
+                                <span
+                                    class="badge {% if trans.transaction_type == 'ADD' %}badge-success{% else %}badge-warning{% endif %}">
+                                    {{ trans.transaction_type }}
+                                </span>
+                            </td>
+                            <td>{{ trans.quantity_change }}</td>
+                            <td>{{ trans.price_per_unit|default:"-" }}</td>
+                            <td>{{ trans.total_amount|default:"-" }}</td>
+                            <td>{{ trans.created_by.username }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="6">No history found.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Danger Zone Tab -->
+        <div id="danger" class="tab-content hidden">
+            <h3 class="text-danger">Danger Zone</h3>
+            <p>Once you delete an item, there is no going back. Please be certain.</p>
+            <button onclick="confirmDelete('{{ item.name }}', '{% url 'delete_item' item.id %}')"
+                class="btn btn-danger">
+                <i class="fas fa-trash"></i> Delete Item Permanently
+            </button>
+
+            <!-- Hidden Form for JS delete -->
+            <form id="delete-form" method="post" style="display:none;">
+                {% csrf_token %}
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    function openTab(evt, tabName) {
+        var i, tabcontent, tablinks;
+        tabcontent = document.getElementsByClassName("tab-content");
+        for (i = 0; i < tabcontent.length; i++) {
+            tabcontent[i].style.display = "none";
+        }
+        tablinks = document.getElementsByClassName("tab-btn");
+        for (i = 0; i < tablinks.length; i++) {
+            tablinks[i].className = tablinks[i].className.replace(" active", "");
+        }
+        document.getElementById(tabName).style.display = "block";
+        evt.currentTarget.className += " active";
+    }
+
+    function confirmDelete(itemName, deleteUrl) {
+        Swal.fire({
+            title: 'Delete ' + itemName + '?',
+            text: "You won't be able to revert this!",
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#d33',
+            cancelButtonColor: '#3085d6',
+            confirmButtonText: 'Yes, delete it!'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                // Submit the hidden form to the delete URL
+                const form = document.getElementById('delete-form');
+                form.action = deleteUrl;
+                form.submit();
+            }
+        })
+    }
+</script>
+
+<style>
+    .text-gradient {
+        background: linear-gradient(45deg, #ffd700, #ffaa00);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        font-weight: 800;
+    }
+
+    .tabs {
+        display: flex;
+        background: rgba(255, 255, 255, 0.05);
+    }
+
+    .tab-btn {
+        padding: 1rem 1.5rem;
+        border: none;
+        background: none;
+        color: var(--text);
+        cursor: pointer;
+        border-bottom: 2px solid transparent;
+        transition: all 0.3s;
+    }
+
+    .tab-btn:hover {
+        background: rgba(255, 255, 255, 0.1);
+    }
+
+    .tab-btn.active {
+        border-bottom-color: var(--primary);
+        color: var(--primary);
+        background: rgba(255, 215, 0, 0.1);
+    }
+
+    .tab-content {
+        display: none;
+        padding: 1.5rem;
+    }
+
+    .tab-content.active {
+        display: block;
+    }
+
+    .details-table td {
+        padding: 0.8rem 0;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .radio-card input {
+        display: none;
+    }
+
+    .radio-btn {
+        display: block;
+        padding: 0.8rem;
+        text-align: center;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: 6px;
+        cursor: pointer;
+    }
+
+    .radio-card input:checked+.radio-btn.success {
+        background: var(--success);
+        border-color: var(--success);
+        color: white;
+    }
+
+    .radio-card input:checked+.radio-btn.warning {
+        background: var(--danger);
+        border-color: var(--danger);
+        color: white;
+    }
+
+    .gap-1 {
+        gap: 1rem;
+    }
+
+    .flex-1 {
+        flex: 1;
+    }
+
+    .w-100 {
+        width: 100%;
+    }
+
+    .border-b {
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .overflow-hidden {
+        overflow: hidden;
+    }
+
+    .p-0 {
+        padding: 0;
+    }
+
+    .p-2 {
+        padding: 0;
+    }
+
+    /* Reset padding for tab content container */
+</style>
+{% endblock %}

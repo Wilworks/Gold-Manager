@@ -1,0 +1,39 @@
+{% extends 'gold_inventory/base.html' %}
+
+{% block content %}
+<div style="max-width: 400px; margin: 4rem auto;">
+    <div class="card">
+        <h2 style="text-align: center; color: var(--primary); margin-bottom: 2rem;">
+            <i class="fas fa-sign-in-alt"></i> Login to GoldManager
+        </h2>
+        <form method="post">
+            {% csrf_token %}
+
+            <div style="margin-bottom: 1.5rem;">
+                <label for="id_username"
+                    style="display: block; margin-bottom: 0.5rem; font-weight: 600;">Username</label>
+                <input type="text" name="username" id="id_username" required autofocus placeholder="Enter your username"
+                    style="width: 100%;">
+            </div>
+
+            <div style="margin-bottom: 1.5rem;">
+                <label for="id_password"
+                    style="display: block; margin-bottom: 0.5rem; font-weight: 600;">Password</label>
+                <input type="password" name="password" id="id_password" required placeholder="Enter your password"
+                    style="width: 100%;">
+            </div>
+
+            {% if form.errors %}
+            <div
+                style="background-color: #f8d7da; color: #721c24; padding: 1rem; border-radius: 6px; margin-bottom: 1rem;">
+                <i class="fas fa-exclamation-circle"></i> Invalid username or password.
+            </div>
+            {% endif %}
+
+            <button type="submit" class="btn" style="width: 100%;">
+                <i class="fas fa-sign-in-alt"></i> Login
+            </button>
+        </form>
+    </div>
+</div>
+{% endblock %}
